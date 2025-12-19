@@ -1,0 +1,32 @@
+name: Deploy ONEGA Sign Development
+
+on:
+  push:
+    branches:
+      - development
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSHPASS: ${{ secrets.SSH_PASSWORD }}
+      SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+      SSH_SERVER: ${{ secrets.SSH_SERVER }}
+      DEPLOYMENT_PATH: ${{ secrets.DEV_DEPLOYMENT_PATH }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Install sshpass
+        run: sudo apt-get update && sudo apt-get install -y sshpass
+
+      - name: Deploy to Server
+        run: |
+          sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $SSH_USERNAME@$SSH_SERVER "export NVM_DIR=\"\$HOME/.nvm\" \
+          && [ -s \"\$NVM_DIR/nvm.sh\" ] && . \"\$NVM_DIR/nvm.sh\" \
+          && cd $DEPLOYMENT_PATH \
+          && git pull origin development \
+          && nvm use \
+          && npm install \
+          && npm run build \
+          && pm2 reload ecosystem.config.js"
